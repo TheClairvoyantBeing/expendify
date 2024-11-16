@@ -2,9 +2,10 @@ const Tesseract = require('tesseract.js');
 const Groq = require('groq-sdk');
 const fs = require('fs');
 const path = require('path');
+require('dotenv').config();
 
 // Initialize Groq with your API key
-const groq = new Groq({ apiKey: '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' }); // Replace with your API key
+const groq = new Groq({ apiKey: process.env.API_KEY }); // Replace with your API key
 
 // Function to perform OCR using Tesseract.js
 const imagePath ='C:\Users\evion\Downloads\OCR\receipt.jpg';
