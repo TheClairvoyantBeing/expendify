@@ -40,15 +40,30 @@ const ScanScreen: React.FC<ScanScreenProps> = ({ onAnalyzeComplete }) => {
       const data = await performOCR(selectedImage);
       clearInterval(interval);
       setProgress(100);
-      setTimeout(() => {
-        onAnalyzeComplete(data, selectedImage);
-        setIsProcessing(false);
-        setProgress(0);
-      }, 500);
-    } catch (error) {
-      console.error("OCR failed:", error);
+      
+      console.log("OCR Data received:", data); // Debugging
+      
+      if (!data || Object.keys(data).length === 0) {
+        throw new Error("Received empty data from OCR service.");
+      }
+
+      onAnalyzeComplete(data, selectedImage);
       setIsProcessing(false);
-      alert("Failed to analyze receipt. Please try again.");
+      setProgress(0);
+    } catch (error: any) {
+      console.error("OCR failed:", error);
+      clearInterval(interval);
+      setIsProcessing(false);
+      setProgress(0);
+      
+      let message = "Failed to analyze receipt. Please try again.";
+      if (error.message.includes("API Key")) {
+        message = "API Key is missing. Go to Settings to add it.";
+      } else if (error.message.includes("403")) {
+        message = "Access denied. Check your API Key permissions.";
+      }
+
+      alert(message);
     }
   };
 

@@ -11,7 +11,7 @@ export const performOCR = async (base64Image: string): Promise<Partial<ReceiptDa
   const ai = new GoogleGenAI({ apiKey });
   
   const response = await ai.models.generateContent({
-    model: 'gemini-2.0-flash',
+    model: 'gemini-1.5-flash',
     contents: {
       parts: [
         {
@@ -54,12 +54,26 @@ export const performOCR = async (base64Image: string): Promise<Partial<ReceiptDa
     },
   });
 
-  const data = JSON.parse(response.text || '{}');
+  let data;
+  try {
+    const rawText = response.text;
+    // Clean up potential markdown code blocks
+    const jsonString = typeof rawText === 'string' ? rawText.replace(/```json/g, '').replace(/```/g, '').trim() : '{}';
+    data = JSON.parse(jsonString);
+  } catch (e) {
+    console.error("Failed to parse Gemini response:", e);
+    // Return partial data if possible or throw
+    throw new Error("Failed to parse OCR response.");
+  }
+
   return {
     ...data,
-    items: data.items.map((it: any, idx: number) => ({
-      id: `new-${idx}`,
-      ...it
-    }))
+    items: Array.isArray(data.items) 
+      ? data.items.map((it: any, idx: number) => ({
+          ...it,
+          id: it.id || `new-${Date.now()}-${idx}` // Ensure unique ID
+        })) 
+      : [],
+    rawText: data.rawText || "Raw text not available via JSON mode."
   };
 };
