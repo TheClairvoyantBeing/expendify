@@ -154,7 +154,7 @@ const ScanScreen: React.FC<ScanScreenProps> = ({ onAnalyzeComplete }) => {
         )}
       </main>
 
-      <div className="p-6 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.1)] z-20">
+      <div className="p-6 pb-32 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.1)] z-20">
         <button 
           disabled={!selectedImage || isProcessing}
           onClick={handleAnalyze}
