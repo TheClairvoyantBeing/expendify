@@ -36,7 +36,7 @@ If items are unclear, infer best guess or omit. Ensure total is accurate.`
     response_format: { type: "json_object" }
   });
 
-  const content = completion.choices[0]?.message?.content || '{}';
+  const content = completion.choices?.[0]?.message?.content || '{}';
   
   try {
     const data = JSON.parse(content);
