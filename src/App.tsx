@@ -14,9 +14,17 @@ const App: React.FC = () => {
   useEffect(() => {
     const saved = localStorage.getItem('lens_receipts');
     if (saved) {
+    if (saved) {
       setReceipts(JSON.parse(saved));
     } else {
       setReceipts(INITIAL_HISTORY);
+    }
+
+    const theme = localStorage.getItem('theme');
+    if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
     }
   }, []);
 

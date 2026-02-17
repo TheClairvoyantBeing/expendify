@@ -25,6 +25,24 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
     }
   };
 
+  const [darkMode, setDarkMode] = useState(false);
+
+  useEffect(() => {
+    const isDark = document.documentElement.classList.contains('dark');
+    setDarkMode(isDark);
+  }, []);
+
+  const toggleDarkMode = () => {
+    if (darkMode) {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    } else {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+    }
+    setDarkMode(!darkMode);
+  };
+
   return (
     <div className="flex-1 flex flex-col h-full bg-background-light dark:bg-background-dark">
       <header className="px-4 pt-6 pb-2 safe-top bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md sticky top-0 z-10 border-b border-slate-200 dark:border-slate-800">
@@ -39,8 +57,35 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
 
       <main className="flex-1 overflow-y-auto px-6 py-6 pb-32 no-scrollbar space-y-8">
         <section>
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white mb-4">Appearance</h2>
+          <div className="bg-white dark:bg-surface-dark rounded-xl p-4 shadow-sm border border-slate-100 dark:border-slate-700 flex justify-between items-center">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                <span className="material-icons-round text-slate-600 dark:text-slate-300">{darkMode ? 'dark_mode' : 'light_mode'}</span>
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-slate-900 dark:text-white">Dark Mode</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Adjust screen brightness</p>
+              </div>
+            </div>
+            <button 
+              onClick={toggleDarkMode}
+              className={`w-12 h-6 rounded-full transition-colors relative ${darkMode ? 'bg-primary' : 'bg-slate-300'}`}
+            >
+              <div className={`w-4 h-4 rounded-full bg-white absolute top-1 transition-transform ${darkMode ? 'left-7' : 'left-1'}`}></div>
+            </button>
+          </div>
+        </section>
+
+        <section>
           <h2 className="text-sm font-bold text-slate-900 dark:text-white mb-4">API Configuration</h2>
           <div className="bg-white dark:bg-surface-dark rounded-xl p-4 shadow-sm border border-slate-100 dark:border-slate-700">
+            <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/30 rounded-lg p-3 mb-4 flex gap-2">
+              <span className="material-icons-round text-amber-500 text-sm mt-0.5">warning</span>
+              <p className="text-[10px] text-amber-800 dark:text-amber-200 leading-tight">
+                Your API Key is stored locally on your device. Clearing browser data will remove it. Do not share your key.
+              </p>
+            </div>
             <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">Groq API Key</label>
             <div className="relative">
               <input 

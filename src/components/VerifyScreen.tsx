@@ -61,9 +61,7 @@ const VerifyScreen: React.FC<VerifyScreenProps> = ({ initialData, onSave, onBack
             <span className="material-icons-round text-slate-600 dark:text-slate-300">chevron_left</span>
           </button>
           <h1 className="text-lg font-bold text-slate-900 dark:text-white">Verify Receipt</h1>
-          <button className="w-10 h-10 flex items-center justify-center rounded-full active:bg-slate-200 dark:active:bg-slate-800 transition-colors">
-            <span className="material-icons-round text-primary">more_horiz</span>
-          </button>
+          <div className="w-10"></div>
         </div>
         
         <div className="mt-4 p-1 bg-slate-200 dark:bg-slate-800 rounded-lg flex relative">
@@ -227,7 +225,7 @@ const VerifyScreen: React.FC<VerifyScreenProps> = ({ initialData, onSave, onBack
         </p>
       </main>
 
-      <footer className="fixed bottom-0 left-0 right-0 p-4 pt-2 bg-gradient-to-t from-background-light via-background-light to-transparent dark:from-background-dark dark:via-background-dark safe-bottom z-20">
+      <footer className="absolute bottom-0 left-0 right-0 p-4 pt-2 bg-gradient-to-t from-background-light via-background-light to-transparent dark:from-background-dark dark:via-background-dark safe-bottom z-20">
         <button 
           onClick={handleSave}
           className="w-full bg-primary hover:bg-primary/90 active:scale-[0.98] text-white font-bold py-4 rounded-xl shadow-lg shadow-primary/30 flex items-center justify-center gap-3 transition-all duration-200"
