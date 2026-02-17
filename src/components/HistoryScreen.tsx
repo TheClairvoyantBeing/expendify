@@ -23,7 +23,7 @@ const HistoryScreen: React.FC<HistoryScreenProps> = ({ receipts, onSelectReceipt
   };
 
   return (
-    <div className="flex-1 flex flex-col pt-12 pb-24 overflow-y-auto no-scrollbar">
+    <div className="flex-1 flex flex-col h-full pt-12 pb-24 overflow-y-auto no-scrollbar">
       <header className="px-6 pb-6 pt-2 sticky top-0 z-40 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-md">
         <div className="flex justify-between items-end mb-4">
           <div>
