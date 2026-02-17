@@ -14,7 +14,6 @@ const App: React.FC = () => {
   useEffect(() => {
     const saved = localStorage.getItem('lens_receipts');
     if (saved) {
-    if (saved) {
       setReceipts(JSON.parse(saved));
     } else {
       setReceipts(INITIAL_HISTORY);
