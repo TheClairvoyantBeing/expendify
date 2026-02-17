@@ -2,8 +2,7 @@
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
-  darkMode: 'class', // Enable manual dark mode toggle
-  darkMode: "class",
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
