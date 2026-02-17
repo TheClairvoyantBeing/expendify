@@ -9,13 +9,13 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
   const [showKey, setShowKey] = useState(false);
 
   useEffect(() => {
-    const storedKey = localStorage.getItem('gemini_api_key');
+    const storedKey = localStorage.getItem('groq_api_key');
     if (storedKey) setApiKey(storedKey);
   }, []);
 
   const handleSave = () => {
-    localStorage.setItem('gemini_api_key', apiKey);
-    alert('API Key saved!');
+    localStorage.setItem('groq_api_key', apiKey);
+    alert('Groq API Key saved!');
   };
 
   const handleClearData = () => {
@@ -41,14 +41,14 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
         <section>
           <h2 className="text-sm font-bold text-slate-900 dark:text-white mb-4">API Configuration</h2>
           <div className="bg-white dark:bg-surface-dark rounded-xl p-4 shadow-sm border border-slate-100 dark:border-slate-700">
-            <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">Google Gemini API Key</label>
+            <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">Groq API Key</label>
             <div className="relative">
               <input 
                 type={showKey ? "text" : "password"}
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
                 className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 pl-3 pr-10 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/50 outline-none"
-                placeholder="Enter your API Key"
+                placeholder="gsk_..."
               />
               <button 
                 onClick={() => setShowKey(!showKey)}
@@ -58,7 +58,7 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
               </button>
             </div>
             <p className="text-[10px] text-slate-400 mt-2">
-              Get your key from <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" className="text-primary hover:underline">Google AI Studio</a>.
+              Get your key from <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer" className="text-primary hover:underline">Groq Console</a>.
             </p>
             <button 
               onClick={handleSave}

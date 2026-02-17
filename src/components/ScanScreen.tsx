@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { performOCR } from '../services/geminiService';
+import { performRawOCR } from '../services/tesseractService';
+import { parseReceiptText } from '../services/groqService';
 import { ReceiptData } from '../types';
 
 interface ScanScreenProps {
@@ -11,6 +12,7 @@ const ScanScreen: React.FC<ScanScreenProps> = ({ onAnalyzeComplete }) => {
   const [fileName, setFileName] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [statusMessage, setStatusMessage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -29,41 +31,51 @@ const ScanScreen: React.FC<ScanScreenProps> = ({ onAnalyzeComplete }) => {
     if (!selectedImage) return;
     
     setIsProcessing(true);
-    setProgress(0);
-    
-    // Fake progress animation
-    const interval = setInterval(() => {
-      setProgress(prev => Math.min(prev + 10, 95));
-    }, 200);
+    setProgress(10);
+    setStatusMessage("Initializing OCR engine...");
 
     try {
-      const data = await performOCR(selectedImage);
-      clearInterval(interval);
+      // Step 1: Raw OCR with Tesseract
+      setStatusMessage("Reading text from image...");
+      setProgress(30);
+      const rawText = await performRawOCR(selectedImage);
+      
+      console.log("Raw OCR Text:", rawText);
+      setProgress(60);
+      setStatusMessage("Parsing with Groq AI...");
+
+      if (!rawText || rawText.trim().length < 5) {
+        throw new Error("Could not read any text from the image. Please try a clearer photo.");
+      }
+
+      // Step 2: Parse with Groq
+      const data = await parseReceiptText(rawText);
+      
+      console.log("Parsed Data:", data);
       setProgress(100);
       
-      console.log("OCR Data received:", data); // Debugging
-      
       if (!data || Object.keys(data).length === 0) {
-        throw new Error("Received empty data from OCR service.");
+        throw new Error("Received empty data from parser.");
       }
 
       onAnalyzeComplete(data, selectedImage);
-      setIsProcessing(false);
-      setProgress(0);
     } catch (error: any) {
-      console.error("OCR failed:", error);
-      clearInterval(interval);
-      setIsProcessing(false);
-      setProgress(0);
+      console.error("Analysis failed:", error);
       
       let message = "Failed to analyze receipt. Please try again.";
-      if (error.message.includes("API Key")) {
-        message = "API Key is missing. Go to Settings to add it.";
-      } else if (error.message.includes("403")) {
-        message = "Access denied. Check your API Key permissions.";
+      if (error.message.includes("Groq API Key")) {
+        message = "Groq API Key missing. Go to Settings.";
+      } else if (error.message.includes("401")) {
+        message = "Invalid Groq API Key.";
+      } else {
+        message = error.message;
       }
 
       alert(message);
+    } finally {
+      setIsProcessing(false);
+      setProgress(0);
+      setStatusMessage('');
     }
   };
 
@@ -139,7 +151,7 @@ const ScanScreen: React.FC<ScanScreenProps> = ({ onAnalyzeComplete }) => {
         {isProcessing && (
           <div className="space-y-2 animate-in fade-in">
             <div className="flex justify-between items-end text-xs font-medium">
-              <span className="text-primary animate-pulse">Processing image with Gemini AI...</span>
+              <span className="text-primary animate-pulse">{statusMessage || "Processing..."}</span>
               <span className="text-slate-400">{progress}%</span>
             </div>
             <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
