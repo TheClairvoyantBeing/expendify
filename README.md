@@ -1,70 +1,36 @@
-# Expendify
+# Expendify 💸
 
-Expendify is a modern receipt scanning and expense tracking application. It leverages **Tesseract.js** for client-side Optical Character Recognition (OCR) and **Groq AI (Llama 3)** for intelligent parsing of receipt data.
+> **Cross-platform expense tracker built with TypeScript and Capacitor.**
 
-## Features
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue.svg)
+![Capacitor](https://img.shields.io/badge/Capacitor-5.0-blue.svg)
 
-- **AI-Powered Scanning**:
-  - **Local OCR**: Uses `tesseract.js` to extract text from images securely on your device.
-  - **Smart Parsing**: Uses Groq API (Llama 3 model) to structure raw text into receipt data (Store, Date, Items, Totals).
-- **Expense Tracking**: View your scanning history and total expenses.
-- **Dark Mode**: Automatic system monitoring with a manual toggle in Settings.
-- **Data Export**: Export your entire receipt history as a JSON file.
-- **Offline First**: Data is stored locally in your browser (`localStorage`).
-- **Responsive Design**: Mobile-first UI that looks great on desktop too.
+Expendify is a sleek, user-friendly expense tracker that works across Web, iOS, and Android using a single TypeScript codebase and Capacitor.
 
-## Architecture
+## ✨ Features
+- **Cross-Platform:** Deploy to Web, iOS, and Android from one source.
+- **Expense Tracking:** Log and categorize your spending with ease.
+- **Modern UI:** Clean and intuitive interface designed for mobile-first usage.
+- **Fast & Reliable:** Lightweight architecture for quick performance.
 
-1.  **Capture**: User selects or takes a photo of a receipt.
-2.  **OCR (Client-Side)**: `TesseractService` processes the image in the browser and extracts raw text.
-3.  **Parsing (Cloud)**: `GroqService` sends the raw text to Groq API, which returns a structured JSON object.
-4.  **Verification**: User reviews and edits the data before saving.
-5.  **Storage**: Validated receipts are saved to `localStorage`.
+## 🛠️ Tech Stack
+- **Language:** TypeScript
+- **Framework:** Capacitor
+- **Platform Support:** iOS, Android, Web
 
-## Setup
+## 🚀 Installation
+```bash
+# Install dependencies
+npm install
 
-1.  **Clone the repository**:
+# Run web version
+npm run start
 
-    ```bash
-    git clone https://github.com/yourusername/expendify.git
-    cd expendify
-    ```
+# Add platforms
+npx cap add ios
+npx cap add android
+```
 
-2.  **Install dependencies**:
-
-    ```bash
-    npm install
-    ```
-
-3.  **Get a Groq API Key**:
-    - Sign up at [Groq Cloud Console](https://console.groq.com/keys).
-    - Create a new API Key.
-
-4.  **Configure App**:
-    - Run the app: `npm run dev`
-    - Go to **Settings** (Profile icon).
-    - Enter your **Groq API Key**.
-
-5.  **Run the application**:
-    ```bash
-    npm run dev
-    ```
-
-## Technology Stack
-
-- **Frontend**: React, TypeScript, Vite
-- **Styling**: Tailwind CSS
-- **OCR**: Tesseract.js (v5)
-- **AI Parsing**: Groq SDK (Llama 3)
-- **Icons**: Material Icons Round
-
-## Security Note
-
-This is a client-side application. Your **Groq API Key** is stored in your browser's `localStorage`.
-
-- **Do not** use this on a public computer.
-- **Do not** commit your API key to GitHub.
-
-## License
-
-MIT
+## 📄 License
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
