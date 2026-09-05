@@ -9,32 +9,93 @@ interface VerifyScreenProps {
 
 const VerifyScreen: React.FC<VerifyScreenProps> = ({ initialData, onSave, onBack }) => {
   const [activeTab, setActiveTab] = useState<'parsed' | 'raw'>('parsed');
-  const [data, setData] = useState<Partial<ReceiptData>>(initialData);
+  const [data, setData] = useState<Partial<ReceiptData>>(() => {
+    const subtotal = initialData.subtotal ?? (initialData.items?.reduce((s, it) => s + (it.price || 0), 0) || 0);
+    const tax = initialData.tax ?? 0;
+    const total = initialData.total ?? (subtotal + tax);
+    return {
+      ...initialData,
+      subtotal: parseFloat(subtotal.toFixed(2)),
+      tax: parseFloat(tax.toFixed(2)),
+      total: parseFloat(total.toFixed(2))
+    };
+  });
+
+  const [deletedItem, setDeletedItem] = useState<{ item: ReceiptItem; index: number } | null>(null);
+
+  const recalculateTotals = (items: ReceiptItem[], taxAmount: number) => {
+    const subtotal = parseFloat(items.reduce((sum, it) => sum + Math.max(0, it.price || 0), 0).toFixed(2));
+    const total = parseFloat((subtotal + Math.max(0, taxAmount)).toFixed(2));
+    return { subtotal, total };
+  };
 
   const updateItem = (id: string, updates: Partial<ReceiptItem>) => {
-    setData(prev => ({
-      ...prev,
-      items: prev.items?.map(it => it.id === id ? { ...it, ...updates } : it)
-    }));
+    setData(prev => {
+      const newItems = (prev.items || []).map(it => {
+        if (it.id === id) {
+          const updated = { ...it, ...updates };
+          if (updates.price !== undefined) {
+            updated.price = Math.max(0, updates.price);
+          }
+          return updated;
+        }
+        return it;
+      });
+      const { subtotal, total } = recalculateTotals(newItems, prev.tax || 0);
+      return { ...prev, items: newItems, subtotal, total };
+    });
   };
 
   const removeItem = (id: string) => {
-    setData(prev => ({
-      ...prev,
-      items: prev.items?.filter(it => it.id !== id)
-    }));
+    setData(prev => {
+      const idx = (prev.items || []).findIndex(it => it.id === id);
+      if (idx !== -1) {
+        setDeletedItem({ item: (prev.items || [])[idx], index: idx });
+      }
+      const newItems = (prev.items || []).filter(it => it.id !== id);
+      const { subtotal, total } = recalculateTotals(newItems, prev.tax || 0);
+      return { ...prev, items: newItems, subtotal, total };
+    });
+  };
+
+  const undoDelete = () => {
+    if (!deletedItem) return;
+    setData(prev => {
+      const newItems = [...(prev.items || [])];
+      newItems.splice(deletedItem.index, 0, deletedItem.item);
+      const { subtotal, total } = recalculateTotals(newItems, prev.tax || 0);
+      return { ...prev, items: newItems, subtotal, total };
+    });
+    setDeletedItem(null);
   };
 
   const addItem = () => {
     const newItem: ReceiptItem = {
       id: `manual-${Date.now()}`,
-      name: '',
-      price: 0
+      name: 'New Item',
+      price: 0.00
     };
-    setData(prev => ({
-      ...prev,
-      items: [...(prev.items || []), newItem]
-    }));
+    setData(prev => {
+      const newItems = [...(prev.items || []), newItem];
+      const { subtotal, total } = recalculateTotals(newItems, prev.tax || 0);
+      return { ...prev, items: newItems, subtotal, total };
+    });
+  };
+
+  const handleTaxChange = (newTax: number) => {
+    const validTax = Math.max(0, newTax);
+    setData(prev => {
+      const subtotal = prev.subtotal || 0;
+      const total = parseFloat((subtotal + validTax).toFixed(2));
+      return { ...prev, tax: validTax, total };
+    });
+  };
+
+  const handleSyncTotals = () => {
+    setData(prev => {
+      const { subtotal, total } = recalculateTotals(prev.items || [], prev.tax || 0);
+      return { ...prev, subtotal, total };
+    });
   };
 
   const handleSave = () => {
@@ -57,11 +118,21 @@ const VerifyScreen: React.FC<VerifyScreenProps> = ({ initialData, onSave, onBack
     <div className="flex-1 flex flex-col h-full bg-background-light dark:bg-background-dark overflow-hidden">
       <header className="px-4 pt-6 pb-2 safe-top bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md sticky top-0 z-10 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center justify-between h-12">
-          <button onClick={onBack} className="w-10 h-10 flex items-center justify-center rounded-full active:bg-slate-200 dark:active:bg-slate-800 transition-colors">
+          <button 
+            onClick={onBack} 
+            className="w-10 h-10 flex items-center justify-center rounded-full active:bg-slate-200 dark:active:bg-slate-800 transition-colors"
+            aria-label="Back to previous screen"
+          >
             <span className="material-icons-round text-slate-600 dark:text-slate-300">chevron_left</span>
           </button>
           <h1 className="text-lg font-bold text-slate-900 dark:text-white">Verify Receipt</h1>
-          <div className="w-10"></div>
+          <button 
+            onClick={handleSyncTotals}
+            className="text-xs text-primary font-medium hover:underline p-1"
+            title="Recalculate subtotal and total from items"
+          >
+            Recalc
+          </button>
         </div>
         
         <div className="mt-4 p-1 bg-slate-200 dark:bg-slate-800 rounded-lg flex relative">
@@ -78,12 +149,24 @@ const VerifyScreen: React.FC<VerifyScreenProps> = ({ initialData, onSave, onBack
             onClick={() => setActiveTab('raw')}
             className={`flex-1 relative z-10 py-1.5 text-sm font-semibold text-center transition-colors ${activeTab === 'raw' ? 'text-primary' : 'text-slate-500'}`}
           >
-            Raw Text
+            Raw OCR Text
           </button>
         </div>
       </header>
 
       <main className="flex-1 overflow-y-auto px-4 py-6 pb-32 no-scrollbar">
+        {deletedItem && (
+          <div className="mb-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/40 rounded-xl p-3 flex justify-between items-center text-xs text-amber-800 dark:text-amber-200 animate-fadeIn">
+            <span>Item deleted: <strong>{deletedItem.item.name}</strong></span>
+            <button 
+              onClick={undoDelete}
+              className="text-primary font-bold hover:underline ml-2"
+            >
+              Undo
+            </button>
+          </div>
+        )}
+
         {activeTab === 'parsed' ? (
           <div className="bg-white dark:bg-slate-800/50 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden relative">
             <div className="h-2 bg-primary/20 dark:bg-primary/10 w-full relative overflow-hidden">
@@ -97,8 +180,9 @@ const VerifyScreen: React.FC<VerifyScreenProps> = ({ initialData, onSave, onBack
                   <input 
                     className="w-full bg-transparent text-xl font-bold text-slate-900 dark:text-white border-none p-0 focus:ring-0 placeholder-slate-400" 
                     type="text" 
-                    value={data.storeName}
+                    value={data.storeName || ''}
                     onChange={e => setData(prev => ({ ...prev, storeName: e.target.value }))}
+                    placeholder="Enter store name"
                   />
                   <span className="material-icons-round text-slate-300 group-hover:text-primary transition-colors text-sm cursor-pointer">edit</span>
                 </div>
@@ -111,8 +195,9 @@ const VerifyScreen: React.FC<VerifyScreenProps> = ({ initialData, onSave, onBack
                     <input 
                       className="w-full bg-transparent text-sm font-medium text-slate-700 dark:text-slate-200 border-none p-0 focus:ring-0" 
                       type="text" 
-                      value={data.date}
+                      value={data.date || ''}
                       onChange={e => setData(prev => ({ ...prev, date: e.target.value }))}
+                      placeholder="MM/DD/YYYY"
                     />
                   </div>
                 </div>
@@ -123,8 +208,9 @@ const VerifyScreen: React.FC<VerifyScreenProps> = ({ initialData, onSave, onBack
                     <input 
                       className="w-full bg-transparent text-sm font-medium text-slate-700 dark:text-slate-200 border-none p-0 focus:ring-0" 
                       type="text" 
-                      value={data.time}
+                      value={data.time || ''}
                       onChange={e => setData(prev => ({ ...prev, time: e.target.value }))}
+                      placeholder="HH:MM"
                     />
                   </div>
                 </div>
@@ -133,32 +219,39 @@ const VerifyScreen: React.FC<VerifyScreenProps> = ({ initialData, onSave, onBack
 
             <div className="p-5 space-y-4">
               <div className="flex justify-between items-center mb-2">
-                <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Items</h3>
-                <span className="text-xs text-primary bg-primary/10 px-2 py-0.5 rounded-full font-medium">Confidence: 94%</span>
+                <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Line Items ({data.items?.length || 0})</h3>
+                <span className="text-xs text-primary bg-primary/10 px-2 py-0.5 rounded-full font-medium">Auto-Synced</span>
               </div>
               
               {data.items?.map((item) => (
-                <div key={item.id} className="flex gap-3 items-start group relative">
+                <div key={item.id} className="flex gap-3 items-center group relative py-1">
                   <div className="flex-1">
                     <input 
-                      className={`w-full bg-transparent text-sm font-medium text-slate-800 dark:text-slate-200 border-none p-0 focus:ring-0 border-b border-transparent hover:border-slate-200 dark:hover:border-slate-600 focus:border-primary transition-colors ${item.confidence && item.confidence < 0.9 ? 'bg-amber-50 dark:bg-amber-900/10' : ''}`}
+                      className="w-full bg-transparent text-sm font-medium text-slate-800 dark:text-slate-200 border-none p-0 focus:ring-0 border-b border-transparent hover:border-slate-200 dark:hover:border-slate-600 focus:border-primary transition-colors"
                       type="text" 
                       value={item.name}
                       onChange={e => updateItem(item.id, { name: e.target.value })}
+                      placeholder="Item description"
                     />
                   </div>
-                  <div className="w-20 text-right">
-                    <input 
-                      className="w-full bg-transparent text-sm font-medium text-slate-800 dark:text-slate-200 border-none p-0 focus:ring-0 text-right font-mono border-b border-transparent hover:border-slate-200 dark:hover:border-slate-600 focus:border-primary transition-colors"
-                      type="number" 
-                      step="0.01"
-                      value={item.price}
-                      onChange={e => updateItem(item.id, { price: parseFloat(e.target.value) || 0 })}
-                    />
+                  <div className="w-24 text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <span className="text-xs text-gray-400">$</span>
+                      <input 
+                        className="w-16 bg-transparent text-sm font-medium text-slate-800 dark:text-slate-200 border-none p-0 focus:ring-0 text-right font-mono border-b border-transparent hover:border-slate-200 dark:hover:border-slate-600 focus:border-primary transition-colors"
+                        type="number" 
+                        step="0.01"
+                        min="0"
+                        value={item.price === 0 ? '' : item.price}
+                        placeholder="0.00"
+                        onChange={e => updateItem(item.id, { price: parseFloat(e.target.value) || 0 })}
+                      />
+                    </div>
                   </div>
                   <button 
                     onClick={() => removeItem(item.id)}
-                    className="text-slate-300 hover:text-red-500 transition-colors p-1 rounded-full opacity-0 group-hover:opacity-100 absolute -right-8"
+                    className="text-slate-400 hover:text-red-500 transition-colors p-1 rounded-full"
+                    title="Remove item"
                   >
                     <span className="material-icons-round text-lg">close</span>
                   </button>
@@ -177,18 +270,20 @@ const VerifyScreen: React.FC<VerifyScreenProps> = ({ initialData, onSave, onBack
             <div className="bg-slate-50 dark:bg-slate-900/30 p-5 border-t border-slate-200 dark:border-slate-700">
               <div className="flex justify-between items-center mb-2 text-sm text-slate-500 dark:text-slate-400">
                 <span>Subtotal</span>
-                <span className="font-mono">${data.subtotal?.toFixed(2)}</span>
+                <span className="font-mono">${(data.subtotal || 0).toFixed(2)}</span>
               </div>
               <div className="flex justify-between items-center mb-4 text-sm text-slate-500 dark:text-slate-400">
                 <span>Tax</span>
                 <div className="flex items-center gap-1">
-                  <span className="text-xs text-slate-300 cursor-pointer hover:text-primary">Edit</span>
+                  <span className="text-xs text-slate-400">$</span>
                   <input 
                     className="w-16 bg-transparent text-right font-mono border-b border-slate-200 dark:border-slate-600 focus:border-primary p-0 text-sm focus:ring-0" 
                     type="number"
                     step="0.01"
-                    value={data.tax}
-                    onChange={e => setData(prev => ({ ...prev, tax: parseFloat(e.target.value) || 0 }))}
+                    min="0"
+                    value={data.tax === 0 ? '' : data.tax}
+                    placeholder="0.00"
+                    onChange={e => handleTaxChange(parseFloat(e.target.value) || 0)}
                   />
                 </div>
               </div>
@@ -200,28 +295,25 @@ const VerifyScreen: React.FC<VerifyScreenProps> = ({ initialData, onSave, onBack
                     className="w-24 bg-transparent text-right text-2xl font-bold border-none p-0 focus:ring-0 text-primary" 
                     type="number"
                     step="0.01"
-                    value={data.total}
+                    min="0"
+                    value={data.total === 0 ? '' : data.total}
+                    placeholder="0.00"
                     onChange={e => setData(prev => ({ ...prev, total: parseFloat(e.target.value) || 0 }))}
                   />
                 </div>
               </div>
             </div>
-            
-            <div className="h-4 bg-transparent relative w-full overflow-hidden">
-              <div className="absolute inset-0 block dark:hidden bg-[radial-gradient(circle,transparent_50%,#f6f6f8_50%)] bg-[length:16px_16px] bg-top bg-repeat-x rotate-180"></div>
-              <div className="absolute inset-0 hidden dark:block bg-[radial-gradient(circle,transparent_50%,#111421_50%)] bg-[length:16px_16px] bg-top bg-repeat-x rotate-180"></div>
-            </div>
           </div>
         ) : (
           <div className="bg-slate-900 text-slate-300 rounded-xl p-4 font-mono text-xs overflow-auto h-[400px] shadow-inner">
             <pre className="whitespace-pre-wrap">
-              {data.rawText || "No raw text available."}
+              {data.rawText || "No raw OCR text available."}
             </pre>
           </div>
         )}
         
         <p className="text-center text-xs text-slate-400 mt-6 mb-8 px-8">
-          Review the extracted data carefully. Tap on any highlighted field to correct OCR errors before saving.
+          Review extracted items and prices. Subtotal and Total auto-update when editing line items.
         </p>
       </main>
 
